@@ -1,13 +1,20 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import Header from './components/Header';
 import ProductCard from './components/ProductCard';
 import Cart from './components/Cart';
+import AdminDashboard from './components/admin/AdminDashboard';
+import AdminInventory from './components/admin/AdminInventory';
+import AdminOrderList from './components/admin/AdminOrderList';
 import { MENU_ITEMS } from './data/menu';
 import './App.css';
+
+const INITIAL_INVENTORY = Object.fromEntries(MENU_ITEMS.map((m) => [m.id, 10]));
 
 function App() {
   const [view, setView] = useState('order');
   const [cartItems, setCartItems] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [inventory, setInventory] = useState(INITIAL_INVENTORY);
 
   const addToCart = useCallback((item) => {
     setCartItems((prev) => {
@@ -46,10 +53,58 @@ function App() {
 
   const handleOrder = useCallback(() => {
     if (cartItems.length === 0) return;
-    // PRD: 결제 제외, 주문 확정 처리만 (API 연동 시 서버 전송)
-    alert('주문이 접수되었습니다. (데모)');
+    let total = 0;
+    const items = cartItems.map((i) => {
+      const optionPrice = (i.addShot ? 500 : 0) + (i.addSyrup ? 0 : 0);
+      const linePrice = (i.basePrice + optionPrice) * i.quantity;
+      total += linePrice;
+      return {
+        name: i.name,
+        addShot: i.addShot,
+        addSyrup: i.addSyrup,
+        quantity: i.quantity,
+        basePrice: i.basePrice,
+      };
+    });
+    const order = {
+      id: Date.now(),
+      createdAt: new Date().toISOString(),
+      items,
+      total,
+      status: '주문 접수',
+    };
+    setOrders((prev) => [order, ...prev]);
     setCartItems([]);
-  }, [cartItems.length]);
+  }, [cartItems]);
+
+  const dashboardCounts = useMemo(() => {
+    const received = orders.filter((o) => o.status === '주문 접수').length;
+    const making = orders.filter((o) => o.status === '제조 중').length;
+    const done = orders.filter((o) => o.status === '제조 완료').length;
+    return {
+      total: orders.length,
+      received,
+      making,
+      done,
+    };
+  }, [orders]);
+
+  const increaseInventory = useCallback((menuId) => {
+    setInventory((prev) => ({ ...prev, [menuId]: (prev[menuId] ?? 0) + 1 }));
+  }, []);
+
+  const decreaseInventory = useCallback((menuId) => {
+    setInventory((prev) => {
+      const next = (prev[menuId] ?? 0) - 1;
+      return { ...prev, [menuId]: next < 0 ? 0 : next };
+    });
+  }, []);
+
+  const changeOrderStatus = useCallback((orderId, newStatus) => {
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
+    );
+  }, []);
 
   return (
     <div className="app">
@@ -79,9 +134,16 @@ function App() {
           </>
         )}
         {view === 'admin' && (
-          <section className="placeholder-page">
-            <p>관리자 화면 (준비 중)</p>
-          </section>
+          <div className="admin-page">
+            <AdminDashboard counts={dashboardCounts} />
+            <AdminInventory
+              menuItems={MENU_ITEMS}
+              inventory={inventory}
+              onIncrease={increaseInventory}
+              onDecrease={decreaseInventory}
+            />
+            <AdminOrderList orders={orders} onStatusChange={changeOrderStatus} />
+          </div>
         )}
       </main>
     </div>

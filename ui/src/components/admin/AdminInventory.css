@@ -1,0 +1,92 @@
+.admin-inventory {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 640px) {
+  .admin-inventory-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.admin-inventory-card {
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.admin-inventory-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #212121;
+}
+
+.admin-inventory-count {
+  font-size: 1rem;
+  color: #424242;
+}
+
+.admin-inventory-status {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.admin-inventory-status--normal {
+  color: #1565c0;
+}
+
+.admin-inventory-status--warning {
+  color: #c62828;
+}
+
+.admin-inventory-status--soldout {
+  color: #757575;
+}
+
+.admin-inventory-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.admin-btn-qty {
+  flex: 1;
+  padding: 0.4rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1565c0;
+  background: #fff;
+  border: 1px solid #1565c0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.admin-btn-qty:hover:not(:disabled) {
+  background: #1565c0;
+  color: #fff;
+}
+
+.admin-btn-qty:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-btn-qty:focus-visible {
+  outline: 2px solid #1565c0;
+  outline-offset: 1px;
+}

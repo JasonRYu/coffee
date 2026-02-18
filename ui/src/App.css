@@ -34,8 +34,6 @@
   padding-bottom: 1rem;
 }
 
-.placeholder-page {
-  padding: 3rem 1rem;
-  text-align: center;
-  color: #757575;
+.admin-page {
+  width: 100%;
 }
