@@ -1,0 +1,41 @@
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #fafafa;
+}
+
+.main {
+  flex: 1;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1rem;
+  padding-bottom: 0;
+}
+
+.menu-section {
+  margin-bottom: 1rem;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1.25rem;
+  justify-content: center;
+}
+
+.cart-wrap {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fafafa;
+  padding-bottom: 1rem;
+}
+
+.placeholder-page {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: #757575;
+}
