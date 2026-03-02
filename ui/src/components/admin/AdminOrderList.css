@@ -49,6 +49,26 @@
   }
 }
 
+@media (max-width: 480px) {
+  .admin-orders {
+    padding: 0.875rem 1rem;
+  }
+
+  .admin-order-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-order-actions {
+    width: 100%;
+  }
+
+  .admin-btn-action {
+    width: 100%;
+    text-align: center;
+  }
+}
+
 .admin-order-time {
   font-size: 0.9rem;
   color: #424242;

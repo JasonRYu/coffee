@@ -4,6 +4,21 @@
   padding: 0.75rem 1.5rem;
 }
 
+@media (max-width: 480px) {
+  .header {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .brand {
+    font-size: 1.25rem;
+  }
+
+  .nav-tab {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.9rem;
+  }
+}
+
 .header-inner {
   max-width: 1200px;
   margin: 0 auto;

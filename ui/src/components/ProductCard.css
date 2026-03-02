@@ -5,8 +5,22 @@
   padding: 1rem;
   display: flex;
   flex-direction: column;
-  min-width: 200px;
-  max-width: 260px;
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .product-card {
+    padding: 0.75rem;
+  }
+
+  .product-name {
+    font-size: 0.95rem;
+  }
+
+  .btn-add {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9rem;
+  }
 }
 
 .product-image-wrap {

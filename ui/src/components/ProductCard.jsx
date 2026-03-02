@@ -5,9 +5,11 @@ import './ProductCard.css';
 export default function ProductCard({ item, onAddToCart }) {
   const [shot, setShot] = useState(false);
   const [syrup, setSyrup] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
   const optionPrice = (shot ? 500 : 0) + (syrup ? 0 : 0);
   const totalPrice = item.price + optionPrice;
+  const showImage = item.image && !imageError;
 
   const handleAdd = () => {
     onAddToCart({
@@ -23,8 +25,13 @@ export default function ProductCard({ item, onAddToCart }) {
   return (
     <article className="product-card">
       <div className="product-image-wrap">
-        {item.image ? (
-          <img src={item.image} alt={item.name} className="product-image" />
+        {showImage ? (
+          <img
+            src={item.image}
+            alt={item.name}
+            className="product-image"
+            onError={() => setImageError(true)}
+          />
         ) : (
           <div className="product-image-placeholder" aria-hidden>
             <span className="placeholder-icon">☕</span>

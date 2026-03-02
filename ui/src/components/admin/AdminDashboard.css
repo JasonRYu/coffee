@@ -25,6 +25,21 @@
   }
 }
 
+@media (max-width: 480px) {
+  .admin-dashboard {
+    padding: 0.875rem 1rem;
+  }
+
+  .admin-dashboard-card {
+    padding: 1rem 0.75rem;
+    min-height: 64px;
+  }
+
+  .admin-dashboard-card-count {
+    font-size: 1.4rem;
+  }
+}
+
 .admin-dashboard-card {
   display: flex;
   flex-direction: column;

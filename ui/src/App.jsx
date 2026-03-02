@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from 'react';
 import Header from './components/Header';
 import ProductCard from './components/ProductCard';
 import Cart from './components/Cart';
+import Toast from './components/Toast';
 import AdminDashboard from './components/admin/AdminDashboard';
 import AdminInventory from './components/admin/AdminInventory';
 import AdminOrderList from './components/admin/AdminOrderList';
@@ -15,6 +16,7 @@ function App() {
   const [cartItems, setCartItems] = useState([]);
   const [orders, setOrders] = useState([]);
   const [inventory, setInventory] = useState(INITIAL_INVENTORY);
+  const [toastMessage, setToastMessage] = useState('');
 
   const addToCart = useCallback((item) => {
     setCartItems((prev) => {
@@ -67,7 +69,7 @@ function App() {
       };
     });
     const order = {
-      id: Date.now(),
+      id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       items,
       total,
@@ -75,6 +77,7 @@ function App() {
     };
     setOrders((prev) => [order, ...prev]);
     setCartItems([]);
+    setToastMessage('주문이 접수되었습니다.');
   }, [cartItems]);
 
   const dashboardCounts = useMemo(() => {
@@ -109,6 +112,7 @@ function App() {
   return (
     <div className="app">
       <Header currentView={view} onNavigate={setView} />
+      <Toast message={toastMessage} onClose={() => setToastMessage('')} />
       <main className="main">
         {view === 'order' && (
           <>

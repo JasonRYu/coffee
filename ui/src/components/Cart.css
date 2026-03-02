@@ -6,7 +6,7 @@
   background: #f5f5f5;
   border-radius: 12px;
   padding: 1rem 1.25rem;
-  margin: 0 1rem 1rem;
+  margin: 0 0 1rem;
   border: 1px solid #e0e0e0;
 }
 
@@ -22,6 +22,29 @@
   justify-content: center;
   align-items: flex-end;
   gap: 0.75rem;
+}
+
+/* 모바일: 좌우 분할 → 상하 분할 */
+@media (max-width: 480px) {
+  .cart {
+    padding: 0.875rem 1rem;
+    flex-direction: column;
+  }
+
+  .cart-left {
+    flex: none;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .cart-right {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding-top: 0.75rem;
+    border-top: 1px solid #e0e0e0;
+  }
 }
 
 .cart-title {
