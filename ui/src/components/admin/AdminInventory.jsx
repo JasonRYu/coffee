@@ -6,13 +6,13 @@ function getStatus(count) {
   return { text: '정상', type: 'normal' };
 }
 
-export default function AdminInventory({ menuItems, inventory, onIncrease, onDecrease }) {
+export default function AdminInventory({ menuItems, onIncrease, onDecrease }) {
   return (
     <section className="admin-inventory" aria-label="재고 현황">
       <h2 className="admin-section-title">재고 현황</h2>
       <div className="admin-inventory-grid">
         {menuItems.map((item) => {
-          const count = inventory[item.id] ?? 0;
+          const count = item.stock ?? 0;
           const { text: statusText, type: statusType } = getStatus(count);
           return (
             <div key={item.id} className="admin-inventory-card">

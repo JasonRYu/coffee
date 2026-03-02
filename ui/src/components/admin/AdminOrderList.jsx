@@ -14,10 +14,10 @@ function getOrderItemsSummary(items) {
   return items
     .map((i) => {
       const opt = [];
-      if (i.addShot) opt.push('샷 추가');
-      if (i.addSyrup) opt.push('시럽 추가');
+      if (i.add_shot) opt.push('샷 추가');
+      if (i.add_syrup) opt.push('시럽 추가');
       const optStr = opt.length ? ` (${opt.join(', ')})` : '';
-      return `${i.name}${optStr} x ${i.quantity}`;
+      return `${i.menu_name}${optStr} x ${i.quantity}`;
     })
     .join(', ');
 }
@@ -33,9 +33,9 @@ export default function AdminOrderList({ orders, onStatusChange }) {
           {orders.map((order) => (
             <li key={order.id} className="admin-order-item">
               <div className="admin-order-meta">
-                <span className="admin-order-time">{formatOrderTime(order.createdAt)}</span>
+                <span className="admin-order-time">{formatOrderTime(order.created_at)}</span>
                 <span className="admin-order-menus">{getOrderItemsSummary(order.items)}</span>
-                <span className="admin-order-price">{formatPrice(order.total)}</span>
+                <span className="admin-order-price">{formatPrice(order.total_price)}</span>
               </div>
               <div className="admin-order-actions">
                 {order.status === '주문 접수' && (

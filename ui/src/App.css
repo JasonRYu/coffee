@@ -52,3 +52,10 @@
     padding-bottom: 0.75rem;
   }
 }
+
+.loading-text {
+  padding: 2rem;
+  text-align: center;
+  color: #888;
+  font-size: 0.95rem;
+}
