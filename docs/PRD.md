@@ -198,3 +198,299 @@
 ### 5.6 제외 범위 (본 PRD 기준)
 - 관리자 로그인/권한 체크 UI (학습 목적 제외)
 - 결제·정산·통계 등 고급 관리 기능
+
+---
+
+## 6. 백엔드 PRD
+
+### 6.1 개요
+- **목적:** 프론트엔드(주문하기·관리자 화면)와 데이터베이스(PostgreSQL) 사이에서 데이터를 주고받는 REST API 서버 제공
+- **기술 스택:** Node.js, Express, PostgreSQL
+- **기본 원칙:** 학습 목적으로 인증 없이 구현, CRUD 기능 중심
+
+---
+
+### 6.2 데이터 모델
+
+#### 6.2.1 Menus (메뉴)
+
+| 컬럼명 | 타입 | 제약 | 설명 |
+|--------|------|------|------|
+| id | SERIAL | PRIMARY KEY | 메뉴 고유 ID |
+| name | VARCHAR(100) | NOT NULL | 커피 이름 (예: Ice 아메리카노) |
+| description | TEXT | | 메뉴 간단 설명 |
+| price | INTEGER | NOT NULL | 기본 가격 (원 단위 정수) |
+| image_url | VARCHAR(500) | | 메뉴 이미지 경로 또는 URL |
+| stock | INTEGER | NOT NULL, DEFAULT 0 | 재고 수량 (0 이상) |
+| created_at | TIMESTAMPTZ | DEFAULT now() | 생성 일시 |
+
+#### 6.2.2 Options (옵션)
+
+| 컬럼명 | 타입 | 제약 | 설명 |
+|--------|------|------|------|
+| id | SERIAL | PRIMARY KEY | 옵션 고유 ID |
+| menu_id | INTEGER | FK → Menus.id | 연결된 메뉴 ID (메뉴 삭제 시 함께 삭제) |
+| name | VARCHAR(100) | NOT NULL | 옵션 이름 (예: 샷 추가, 시럽 추가) |
+| price | INTEGER | NOT NULL, DEFAULT 0 | 옵션 추가 가격 (원 단위 정수) |
+
+#### 6.2.3 Orders (주문)
+
+| 컬럼명 | 타입 | 제약 | 설명 |
+|--------|------|------|------|
+| id | UUID | PRIMARY KEY, DEFAULT gen_random_uuid() | 주문 고유 ID |
+| status | VARCHAR(20) | NOT NULL, DEFAULT '주문 접수' | 주문 상태: `주문 접수` / `제조 중` / `제조 완료` |
+| total_price | INTEGER | NOT NULL | 주문 총 금액 |
+| created_at | TIMESTAMPTZ | DEFAULT now() | 주문 일시 |
+
+#### 6.2.4 OrderItems (주문 항목)
+
+> Orders와 Menus를 연결하는 중간 테이블. 주문 1건에 여러 항목이 포함될 수 있음.
+
+| 컬럼명 | 타입 | 제약 | 설명 |
+|--------|------|------|------|
+| id | SERIAL | PRIMARY KEY | 항목 고유 ID |
+| order_id | UUID | FK → Orders.id | 연결된 주문 ID (주문 삭제 시 함께 삭제) |
+| menu_id | INTEGER | FK → Menus.id | 주문한 메뉴 ID |
+| quantity | INTEGER | NOT NULL, DEFAULT 1 | 수량 |
+| add_shot | BOOLEAN | NOT NULL, DEFAULT false | 샷 추가 여부 |
+| add_syrup | BOOLEAN | NOT NULL, DEFAULT false | 시럽 추가 여부 |
+| item_price | INTEGER | NOT NULL | 해당 항목 단가 (옵션 포함, 수량 미반영) |
+
+---
+
+### 6.3 사용자 흐름과 데이터 흐름
+
+```
+[사용자: 주문하기 화면 진입]
+    ↓
+GET /api/menus  →  Menus 테이블 조회  →  메뉴 목록(이름·설명·가격·이미지) 반환
+    ↓  (재고 수량은 관리자 화면에서만 표시)
+
+[사용자: 메뉴 선택 → 장바구니 담기]
+    ↓  (프론트엔드 상태만 변경, API 호출 없음)
+
+[사용자: '주문하기' 버튼 클릭]
+    ↓
+POST /api/orders
+  → Orders 레코드 생성 (status: '주문 접수')
+  → OrderItems 레코드 생성 (메뉴·수량·옵션·단가)
+  → Menus.stock 차감 (주문 수량만큼)
+  → 생성된 주문 정보 반환
+
+[관리자: 주문 현황 조회]
+    ↓
+GET /api/orders  →  Orders + OrderItems JOIN 조회  →  주문 목록 반환
+
+[관리자: 주문 상태 변경 - 제조 시작 / 제조 완료]
+    ↓
+PATCH /api/orders/:id/status
+  → Orders.status 업데이트 ('주문 접수' → '제조 중' → '제조 완료')
+
+[관리자: 재고 수동 조정 - +/-]
+    ↓
+PATCH /api/menus/:id/stock
+  → Menus.stock 증가 또는 감소 (0 미만 방지)
+```
+
+---
+
+### 6.4 API 설계
+
+#### 6.4.1 메뉴 목록 조회
+
+| 항목 | 내용 |
+|------|------|
+| **메서드** | `GET` |
+| **경로** | `/api/menus` |
+| **설명** | 전체 메뉴 목록과 각 메뉴의 옵션을 함께 반환 |
+| **요청 파라미터** | 없음 |
+
+**응답 예시 (200 OK)**
+```json
+[
+  {
+    "id": 1,
+    "name": "Ice 아메리카노",
+    "description": "시원한 아이스 아메리카노",
+    "price": 4000,
+    "image_url": "/images/ice-americano.png",
+    "stock": 10,
+    "options": [
+      { "id": 1, "name": "샷 추가", "price": 500 },
+      { "id": 2, "name": "시럽 추가", "price": 0 }
+    ]
+  }
+]
+```
+
+---
+
+#### 6.4.2 주문 생성
+
+| 항목 | 내용 |
+|------|------|
+| **메서드** | `POST` |
+| **경로** | `/api/orders` |
+| **설명** | 장바구니 정보를 받아 주문을 생성하고, 메뉴 재고를 차감 |
+
+**요청 본문 예시**
+```json
+{
+  "items": [
+    {
+      "menu_id": 1,
+      "quantity": 2,
+      "add_shot": true,
+      "add_syrup": false,
+      "item_price": 4500
+    }
+  ],
+  "total_price": 9000
+}
+```
+
+**응답 예시 (201 Created)**
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "주문 접수",
+  "total_price": 9000,
+  "created_at": "2025-07-31T13:00:00.000Z",
+  "items": [
+    {
+      "id": 1,
+      "menu_id": 1,
+      "quantity": 2,
+      "add_shot": true,
+      "add_syrup": false,
+      "item_price": 4500
+    }
+  ]
+}
+```
+
+**오류 응답**
+- `400 Bad Request`: 요청 본문 누락 또는 유효하지 않은 값
+- `409 Conflict`: 재고 부족
+
+---
+
+#### 6.4.3 주문 목록 조회
+
+| 항목 | 내용 |
+|------|------|
+| **메서드** | `GET` |
+| **경로** | `/api/orders` |
+| **설명** | 전체 주문 목록을 최신순으로 반환 (주문 항목 포함) |
+| **요청 파라미터** | `?status=주문 접수` (선택, 상태별 필터링) |
+
+**응답 예시 (200 OK)**
+```json
+[
+  {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "status": "주문 접수",
+    "total_price": 9000,
+    "created_at": "2025-07-31T13:00:00.000Z",
+    "items": [
+      {
+        "menu_id": 1,
+        "menu_name": "Ice 아메리카노",
+        "quantity": 2,
+        "add_shot": true,
+        "add_syrup": false,
+        "item_price": 4500
+      }
+    ]
+  }
+]
+```
+
+---
+
+#### 6.4.4 주문 단건 조회
+
+| 항목 | 내용 |
+|------|------|
+| **메서드** | `GET` |
+| **경로** | `/api/orders/:id` |
+| **설명** | 주문 ID로 해당 주문의 상세 정보를 반환 |
+
+**응답 예시 (200 OK)**
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "제조 중",
+  "total_price": 9000,
+  "created_at": "2025-07-31T13:00:00.000Z",
+  "items": [...]
+}
+```
+
+**오류 응답**
+- `404 Not Found`: 해당 ID의 주문 없음
+
+---
+
+#### 6.4.5 주문 상태 변경
+
+| 항목 | 내용 |
+|------|------|
+| **메서드** | `PATCH` |
+| **경로** | `/api/orders/:id/status` |
+| **설명** | 관리자가 주문 상태를 다음 단계로 변경 |
+
+**요청 본문 예시**
+```json
+{ "status": "제조 중" }
+```
+
+**허용 상태 전이**
+
+| 현재 상태 | 변경 가능 상태 |
+|-----------|--------------|
+| 주문 접수 | 제조 중 |
+| 제조 중 | 제조 완료 |
+| 제조 완료 | (변경 불가) |
+
+**응답 예시 (200 OK)**
+```json
+{ "id": "550e8400-...", "status": "제조 중" }
+```
+
+**오류 응답**
+- `400 Bad Request`: 허용되지 않는 상태 전이
+- `404 Not Found`: 해당 주문 없음
+
+---
+
+#### 6.4.6 재고 수동 조정
+
+| 항목 | 내용 |
+|------|------|
+| **메서드** | `PATCH` |
+| **경로** | `/api/menus/:id/stock` |
+| **설명** | 관리자가 특정 메뉴의 재고를 증가 또는 감소 |
+
+**요청 본문 예시**
+```json
+{ "delta": 1 }
+```
+> `delta`: 양수(+) = 재고 증가, 음수(-) = 재고 감소. 결과가 0 미만이면 오류 반환.
+
+**응답 예시 (200 OK)**
+```json
+{ "id": 1, "name": "Ice 아메리카노", "stock": 11 }
+```
+
+**오류 응답**
+- `400 Bad Request`: 재고가 0 미만으로 감소하는 경우
+- `404 Not Found`: 해당 메뉴 없음
+
+---
+
+### 6.5 제외 범위 (본 PRD 기준)
+- 사용자 인증·인가 (로그인, 토큰)
+- 결제·정산 API
+- 주문 취소·환불 처리
+- 페이지네이션 (학습 단계에서는 전체 조회)

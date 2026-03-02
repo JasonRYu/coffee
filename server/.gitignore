@@ -1,0 +1,26 @@
+# 의존성
+node_modules/
+
+# 환경변수 (DB 비밀번호 등 민감 정보)
+.env
+.env.local
+.env.*.local
+
+# 빌드 산출물
+dist/
+build/
+
+# 로그
+logs/
+*.log
+npm-debug.log*
+
+# macOS
+.DS_Store
+
+# 에디터
+.vscode/
+.idea/
+
+# pgpass (DB 인증 파일)
+.pgpass
